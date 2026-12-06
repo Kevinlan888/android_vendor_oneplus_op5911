@@ -1,2 +1,5 @@
 # Images are build products: regenerate with device/oneplus/op5911/vendor-patch and vendor_boot-patch
 *.img
+
+# Proprietary binary blobs are extracted locally and not tracked in Git
+proprietary/
