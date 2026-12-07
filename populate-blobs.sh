@@ -184,10 +184,133 @@ populate_from_dump() {
     fi
 }
 
+post_populate_fixups() {
+    local fs_dir="${1:-}"
+    local dev_dir="${MY_DIR}/../../../device/oneplus/op5911"
+
+    # 1. Extra stock files referenced by device.mk but not in proprietary-files.txt
+    if [ -n "${fs_dir}" ] && [ -d "${fs_dir}" ]; then
+        if [ -d "${fs_dir}/odm/etc/vintf" ]; then
+            mkdir -p "${PROP_DIR}/odm/etc/vintf"
+            cp -a "${fs_dir}/odm/etc/vintf/"* "${PROP_DIR}/odm/etc/vintf/"
+        fi
+        for f in vendor/etc/fstab.emmc vendor/etc/fstab.enableswap; do
+            if [ -f "${fs_dir}/${f}" ]; then
+                mkdir -p "$(dirname "${PROP_DIR}/${f}")"
+                cp -a "${fs_dir}/${f}" "${PROP_DIR}/${f}"
+            fi
+        done
+    fi
+
+    # 2. Overlay device vendor-patch files (audio policy, task_profiles, fingerprint, powerscntbl, etc.)
+    if [ -d "${dev_dir}/vendor-patch/files" ]; then
+        mkdir -p "${PROP_DIR}/vendor"
+        cp -a "${dev_dir}/vendor-patch/files/"* "${PROP_DIR}/vendor/"
+    fi
+
+    # 3. Fix stock init .rc and XML files for Android 17 host_init_verifier / xmllint
+    python3 - "${PROP_DIR}" << 'PYEOF'
+import pathlib, re, sys
+
+root = pathlib.Path(sys.argv[1])
+
+# occe_create.rc: comment out C-style /* ... */ header
+p = root / "odm/etc/init/occe_create.rc"
+if p.exists():
+    out, in_c = [], False
+    for l in p.read_text().splitlines(True):
+        if l.lstrip().startswith("/*"):
+            in_c = True
+        if in_c:
+            out.append("# " + l if not l.lstrip().startswith("#") else l)
+            if "*/" in l:
+                in_c = False
+        else:
+            out.append(l)
+    p.write_text("".join(out))
+
+# subsys_daemon.rc: drop non-existent Qualcomm GID vendor_qti_diag
+p = root / "odm/etc/init/subsys_daemon.rc"
+if p.exists():
+    p.write_text(p.read_text().replace(" vendor_qti_diag", ""))
+
+# Comment out unknown vendor.mediatek.* / vendor.oplus.* HIDL interface lines
+hidl_rcs = [
+    "odm/etc/init/vendor-oplus-hardware-transmessage@1.0-service.rc",
+    "odm/etc/init/virtualcameraprovider.rc",
+    "vendor/etc/init/atcid.rc",
+    "vendor/etc/init/dmc_core.rc",
+    "vendor/etc/init/em_hidl_user.rc",
+    "vendor/etc/init/loghidlvendorservice.rc",
+    "vendor/etc/init/md_monitor.rc",
+    "vendor/etc/init/vendor.mediatek.hardware.aee@1.1-service.rc",
+    "vendor/etc/init/vendor.mediatek.hardware.keymaster_attestation@1.1-service.rc",
+    "vendor/etc/init/vendor.mediatek.hardware.mmagent@1.1-service.rc",
+    "vendor/etc/init/vendor.mediatek.hardware.mms@1.6-service.rc",
+    "vendor/etc/init/hw/meta_init.rc",
+]
+for rel in hidl_rcs:
+    p = root / rel
+    if p.exists():
+        p.write_text("".join(
+            ("# " + l) if re.match(r"^\s*interface\s+vendor\.(mediatek|oplus)\.", l) else l
+            for l in p.read_text().splitlines(True)
+        ))
+
+# factory_init.project.rc: comment out stray mkdir after import
+p = root / "vendor/etc/init/hw/factory_init.project.rc"
+if p.exists():
+    p.write_text(re.sub(
+        r"^(mkdir /data/misc/sensors 0664 system system)$",
+        r"# \1", p.read_text(), flags=re.M
+    ))
+
+# factory_init.rc: comment out deprecated/invalid keywords and C-style comments
+p = root / "vendor/etc/init/hw/factory_init.rc"
+if p.exists():
+    out = []
+    for l in p.read_text().splitlines(True):
+        s = l.strip()
+        if s in ("update_linker_config", "load_system_props") or s.startswith("/*#") or s.startswith("powerctl "):
+            out.append("# " + l)
+        else:
+            out.append(l)
+    p.write_text("".join(out))
+
+# meta_init.rc: comment out deprecated/invalid keywords and fix $ro.serialno
+p = root / "vendor/etc/init/hw/meta_init.rc"
+if p.exists():
+    out = []
+    for l in p.read_text().splitlines(True):
+        s = l.strip()
+        if s == "load_system_props" or s.startswith("/*#") or s.startswith("//#") or s.startswith('write  /dev/kmsg "init_agintest.rc'):
+            out.append("# " + l)
+        else:
+            out.append(l.replace("$ro.serialno", "${ro.serialno}"))
+    p.write_text("".join(out))
+
+# vendor-oplus-hardware-cryptoeng.xml: merge duplicate <permissions> root elements
+p = root / "odm/etc/permissions/vendor-oplus-hardware-cryptoeng.xml"
+if p.exists():
+    p.write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n\n'
+        '<permissions>\n'
+        '    <library name="vendor-oplus-hardware-cryptoeng-V1.0"\n'
+        '          file="/system/system_ext/framework/vendor.oplus.hardware.cryptoeng-V1.0-java.jar"/>\n'
+        '    <library name="vendor-oplus-hardware-cryptoeng"\n'
+        '          file="/system/system_ext/framework/vendor.oplus.hardware.cryptoeng-V1-java.jar"/>\n'
+        '</permissions>\n'
+    )
+PYEOF
+    echo "==> Applied Android 17 blob/init/xml fixups"
+}
+
 if [ "${MODE}" = "adb" ]; then
     populate_from_adb
+    post_populate_fixups ""
 else
     populate_from_dump "${MODE}"
+    post_populate_fixups "${MODE}"
 fi
 
 echo "==> Done populating ${PROP_DIR}"

@@ -2476,13 +2476,6 @@ install_symlink {
 }
 
 install_symlink {
-    name: "op5911_vendor_symlink_lib_modules",
-    soc_specific: true,
-    installed_location: "lib/modules",
-    symlink_target: "/vendor_dlkm/lib/modules",
-}
-
-install_symlink {
     name: "op5911_vendor_symlink_lib_libnir_neon_driver_so",
     soc_specific: true,
     installed_location: "lib/libnir_neon_driver.so",
@@ -5588,4 +5581,12 @@ install_symlink {
     device_specific: true,
     installed_location: "lib64/imx355_mipi_raw_21143_tuning.so",
     symlink_target: "/odm/lib64/mt6895/imx355_mipi_raw_21143_tuning.so",
+}
+
+prebuilt_etc {
+    name: "op5911_odm_orms_core_config",
+    device_specific: true,
+    src: "proprietary/odm/etc/orms/orms_core_config.xml",
+    filename: "orms_core_config.xml",
+    relative_install_path: "orms",
 }

@@ -6591,7 +6591,6 @@ PRODUCT_COPY_FILES += \
     vendor/oneplus/op5911/proprietary/odm/etc/permissions/vendor-oplus-hardware-touch-V1.xml:$(TARGET_COPY_OUT_ODM)/etc/permissions/vendor-oplus-hardware-touch-V1.xml \
     vendor/oneplus/op5911/proprietary/odm/etc/permissions/vendor-oplus-hardware-cryptoeng.xml:$(TARGET_COPY_OUT_ODM)/etc/permissions/vendor-oplus-hardware-cryptoeng.xml \
     vendor/oneplus/op5911/proprietary/odm/etc/permissions/oplus_nfc_default_grant_permissions_list.xml:$(TARGET_COPY_OUT_ODM)/etc/permissions/oplus_nfc_default_grant_permissions_list.xml \
-    vendor/oneplus/op5911/proprietary/odm/etc/orms/orms_core_config.xml:$(TARGET_COPY_OUT_ODM)/etc/orms/orms_core_config.xml \
     vendor/oneplus/op5911/proprietary/odm/etc/orms/orms_permission_config.xml:$(TARGET_COPY_OUT_ODM)/etc/orms/orms_permission_config.xml \
     vendor/oneplus/op5911/proprietary/odm/etc/normalize/flags.prop:$(TARGET_COPY_OUT_ODM)/etc/normalize/flags.prop \
     vendor/oneplus/op5911/proprietary/odm/etc/temperature_profile/sys_high_temp_protect_22801.xml:$(TARGET_COPY_OUT_ODM)/etc/temperature_profile/sys_high_temp_protect_22801.xml \
@@ -7038,7 +7037,6 @@ PRODUCT_PACKAGES += \
     op5911_vendor_symlink_lib_libimgsys_gce_so \
     op5911_vendor_symlink_lib_libccd_so \
     op5911_vendor_symlink_lib_libimgsys_pqdip_so \
-    op5911_vendor_symlink_lib_modules \
     op5911_vendor_symlink_lib_libnir_neon_driver_so \
     op5911_vendor_symlink_lib_libpqpconfig_so \
     op5911_vendor_symlink_lib_libmtkcam_sysutils_so \
@@ -7483,3 +7481,5 @@ PRODUCT_PACKAGES += \
     op5911_odm_symlink_lib64_gc02m1_mipi_raw_21143_tuning_so \
     op5911_odm_symlink_lib64_ov64b_mipi_raw_22801_IdxMgr_so \
     op5911_odm_symlink_lib64_imx355_mipi_raw_21143_tuning_so
+
+PRODUCT_PACKAGES += op5911_odm_orms_core_config
