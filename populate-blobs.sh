@@ -194,6 +194,10 @@ post_populate_fixups() {
             mkdir -p "${PROP_DIR}/odm/etc/vintf"
             cp -a "${fs_dir}/odm/etc/vintf/"* "${PROP_DIR}/odm/etc/vintf/"
         fi
+        if [ -d "${fs_dir}/vendor/etc/vintf/manifest" ]; then
+            mkdir -p "${PROP_DIR}/vendor/etc/vintf/manifest"
+            cp -a "${fs_dir}/vendor/etc/vintf/manifest/"*.xml "${PROP_DIR}/vendor/etc/vintf/manifest/"
+        fi
         for f in vendor/etc/fstab.emmc vendor/etc/fstab.enableswap; do
             if [ -f "${fs_dir}/${f}" ]; then
                 mkdir -p "$(dirname "${PROP_DIR}/${f}")"
@@ -252,10 +256,16 @@ hidl_rcs = [
 for rel in hidl_rcs:
     p = root / rel
     if p.exists():
-        p.write_text("".join(
-            ("# " + l) if re.match(r"^\s*interface\s+vendor\.(mediatek|oplus)\.", l) else l
-            for l in p.read_text().splitlines(True)
-        ))
+        keep_running = rel.endswith(("mmagent@1.1-service.rc", "mms@1.6-service.rc"))
+        out = []
+        for l in p.read_text().splitlines(True):
+            if re.match(r"^\s*interface\s+vendor\.(mediatek|oplus)\.", l):
+                out.append("# " + l)
+            elif keep_running and l.strip() in ("oneshot", "disabled"):
+                out.append("# " + l)
+            else:
+                out.append(l)
+        p.write_text("".join(out))
 
 # factory_init.project.rc: comment out stray mkdir after import
 p = root / "vendor/etc/init/hw/factory_init.project.rc"
