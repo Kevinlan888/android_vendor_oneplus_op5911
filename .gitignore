@@ -1,5 +1,9 @@
 # Images are build products: regenerate with device/oneplus/op5911/vendor-patch and vendor_boot-patch
 *.img
 
-# Proprietary binary blobs are extracted locally and not tracked in Git
-proprietary/
+# Proprietary binary blobs extracted from stock images are not tracked in Git
+/proprietary/
+
+# Assembled from .part* by vendorsetup.sh
+camera/proprietary/system_ext/priv-app/OplusCamera/OplusCamera.apk
+camera/prebuilts/OnePlusGallery.apk
